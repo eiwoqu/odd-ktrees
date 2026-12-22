@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三个点，两种颜色够吗？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#eaece6;color:#162d2a;font:16px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(100%,680px);padding:clamp(20px,6vw,46px);background:#fffef8;border-radius:26px;box-shadow:0 14px 58px #1c302410}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#47625b;font-weight:600}
+header span{letter-spacing:.16em;font-size:11px}header b{padding:4px 10px;border:1px solid #b2c4b4;border-radius:30px;font-weight:600}
+h1{font-size:clamp(27px,5.6vw,45px);line-height:1.2;letter-spacing:-.04em;margin:24px 0 12px}
+p{margin:0}strong{color:#0a6862;font-weight:750}.intro{color:#45615b;font-size:clamp(15px,2.5vw,18px)}
+.board{margin:24px 0 18px;padding:31px 15px 22px;background-color:#f3f5ec;background-image:radial-gradient(#bdccbf70 1px,transparent 1px);background-size:16px 16px;border-radius:20px}
+.row{position:relative;display:flex;align-items:flex-start;justify-content:space-around;text-align:center;margin-top:3px;--s:clamp(54px,13vw,82px)}
+.row:before{content:"";position:absolute;left:17%;right:17%;height:4px;background:#18342f;top:calc(var(--s)/2 - 2px)}
+.node{z-index:1;display:grid;justify-items:center;font-size:13px;font-weight:600;gap:12px}
+.dot{display:grid;place-items:center;width:var(--s);height:var(--s);border-radius:50%;background:#cc4237;color:white;font:bold calc(var(--s)*.42)/1 system-ui;box-shadow:0 0 0 5px #f4f6ef}
+.green{background:#08766a}.blue{background:#2d61c8}button{font:inherit;cursor:pointer;border:0}button:focus-visible,summary:focus-visible{outline:3px solid #5f86df;outline-offset:6px}
+#end{padding:0;border-radius:50%;outline:1.5px dashed #24463e;outline-offset:6px}#end:focus-visible{outline:3px solid #5f86df}
+#read{margin:22px 0 0;text-align:center;font-size:clamp(14px,2.3vw,17px);font-weight:650}
+#status{display:inline-block;margin-right:6px;color:#a82d22}.pass #status{color:#006657}
+#act{width:100%;padding:15px 12px;border-radius:14px;background:#113f36;color:#fffef8;font-weight:700;font-size:17px;letter-spacing:.02em}#act:hover{background:#176250}
+#why{margin:13px 0 19px;font-size:15px;min-height:3.1em;color:#45615b}details{border-top:1px solid #d5decf;padding:15px 0 0}summary{cursor:pointer;font-weight:700;font-size:16px}details p{margin-top:12px;font-size:15px}footer{margin-top:23px;font-size:12px;font-weight:500}a{color:#126156;text-underline-offset:4px}footer span{font-variant-numeric:tabular-nums}
+@media(max-width:700px){body{background:#fffef8}main{box-shadow:none;border-radius:0}.board{margin-top:20px}.intro{line-height:1.6}}
+</style>
+<main>
+<header><span>图论小实验</span><b>k = 1</b></header>
+<h1>三个点，两种颜色够吗？</h1>
+<p class="intro">相邻的点要不同色。再加一条规则，每个点看自己的邻居，至少要有一种颜色出现<strong>奇数次</strong>。</p>
+<section class="board" aria-label="三个点从左到右依次相连">
+<div class="row">
+<div class="node"><div class="dot">A</div>左端</div>
+<div class="node"><div class="dot green">B</div>中间</div>
+<div class="node"><button class="dot" id="end" aria-label="右端红色 A，点击切换颜色">A</button>右端</div>
+</div>
+<p id="read" role="status"><span id="status">没过关</span><span id="count">中间只看到红色 2 次</span></p>
+</section>
+<button id="act">把右端换成第三种颜色 →</button>
+<p id="why">两端都只看见一次绿色，合格。中间看到的红色出现两次，是偶数。</p>
+<details><summary>这跟那道数学猜想有什么关系？</summary>
+<p>如果只用两种颜色，两端都必须避开中间的颜色，结果两端一定同色。所以这个三点例子至少需要三种颜色。</p>
+<p>把玩法推广。从 k+1 个彼此相连的点开始，每次选 k 个彼此相连的旧点，加一个新点，只把它连到选中的这些旧点上。这样长出来的图叫 k 树。</p>
+<p>2025 年，Kashima 和 Ozeki 在猜想 6 中问，对每个正整数 k，这样的图无论多大，都能用至多 k+2 种颜色满足两条规则吗？</p>
+<p><strong>我们的答案是能。</strong> 这里的三个点只说明 k = 1 时有的图确实需要三种颜色。一般情形需要另外的证明。</p>
+</details>
+<footer><span>正常奇染色 · 三点示例</span><a href="https://arxiv.org/pdf/2504.20573v1#page=2" target="_blank" rel="noopener noreferrer">查看原猜想 ↗</a></footer>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+let third=false;
+function change(){
+ third=!third;
+ get('end').classList.toggle('blue',third);
+ get('end').textContent=third?'C':'A';
+ get('end').setAttribute('aria-label',third?'右端蓝色 C，点击切换颜色':'右端红色 A，点击切换颜色');
+ get('read').classList.toggle('pass',third);
+ get('status').textContent=third?'过关了':'没过关';
+ get('count').textContent=third?'中间看到红、蓝各 1 次':'中间只看到红色 2 次';
+ get('why').textContent=third?'左右两端都看到一次绿色。中间看到一次红色和一次蓝色，三个点全都满足规则。':'两端都只看见一次绿色，合格。中间看到的红色出现两次，是偶数。';
+ get('act').textContent=third?'换回两种颜色，再看一次 ↺':'把右端换成第三种颜色 →';
+}
+get('act').addEventListener('click',change);
+get('end').addEventListener('click',change);
+</script>
+</html>

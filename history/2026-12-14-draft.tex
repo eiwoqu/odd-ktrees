@@ -1,0 +1,423 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=29mm,top=28mm,bottom=28mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=teal!60!black,citecolor=teal!60!black,urlcolor=teal!60!black]{hyperref}
+\hypersetup{pdftitle={Sharp odd colorings of k-trees},pdfsubject={Graph coloring and clique separators}}
+\definecolor{ink}{HTML}{163E49}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}Sharp odd colorings of $k$-trees}
+\fancyhead[R]{\small\color{ink}Research draft \enspace / \enspace 14 December 2026}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\oddchi}{\chi_{\mathrm{o}}}
+\newcommand{\minus}{\smallsetminus}
+\newcommand{\good}{\mathcal A}
+\newcommand{\idc}[1]{\mathrm{col}(#1)}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=8000\widowpenalty=8000
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\noindent{\small\sffamily\color{ink} GRAPH THEORY \quad/\quad RESEARCH DRAFT \hfill 14 DECEMBER 2026}\par
+\vspace{8pt}\noindent{\color{ink}\rule{\linewidth}{0.8pt}}\par
+\vspace{10pt}
+{\noindent\LARGE\bfseries Sharp odd colorings of \(\boldsymbol{k}\)-trees\par}
+\vspace{10pt}
+\begin{abstract}
+A proper vertex coloring is odd if every nonisolated vertex has a color of odd multiplicity in its open neighborhood. We prove that every finite \(k\)-tree admits an odd coloring with at most \(k+2\) colors. This gives the sharp bound proposed by Kashima and Ozeki. The proof for \(k\ge3\) proceeds along the incidence tree of maximal cliques and their faces. At a separator we keep the current neighborhood parity vectors nonzero and allow their witnesses to change. If every replacement by a missing color fails, the failing rows determine a derangement. We use it to arrange that at most one outgoing branch has to be processed before the other rows change. For an \(n\)-vertex \(k\)-tree given by its adjacency matrix we also obtain an \(O(n^2)\)-time algorithm for the odd chromatic number and an \(O(n^3)\)-time algorithm for an optimal coloring, with \(k\) part of the input.
+\end{abstract}
+
+\section{Introduction}
+
+All graphs in this paper are finite, simple and undirected. An \emph{odd coloring} of \(G\) is a proper vertex coloring in which for each nonisolated vertex \(v\) some color occurs an odd number of times on \(N_G(v)\). This color may depend on \(v\). Write \(\oddchi(G)\) for the least number of colors in such a coloring. For \(k\ge1\), a \(k\)-tree starts with \(K_{k+1}\). At each step the new vertex has as its earlier neighbors precisely the vertices of an existing \(k\)-clique.
+
+Kashima and Ozeki \cite{KO} proved the upper bound \(k+2\lfloor\log_2 k\rfloor+3\) for \(k\)-trees and obtained the sharp bounds for \(k=2,3\). We prove their Conjecture~6.
+
+\begin{theorem}\label{thm:main}
+For every integer \(k\ge1\),
+\[
+    \max\{\oddchi(G): G \text{ is a } k\text{-tree}\}=k+2 .
+\]
+\end{theorem}
+
+For the lower bound, take the example of \cite{KO}. Fix \(v\) in the initial clique \(C\). For each \(x\in C\minus\{v\}\), add one vertex on \(C\minus\{x\}\). With only \(k+1\) colors the added vertex must receive the color of \(x\). Thus every color seen by \(v\) occurs exactly twice.
+
+For \(k=1\), root the tree. Give the root color 1 and its children color 2, changing one child to color 3 if the degree of the root is even. Recursively give the children of each nonroot vertex the color distinct from its color and its parent's. Each nonroot vertex sees the parent color exactly once. For \(k=2\) we invoke Theorem~4 of \cite{KO}. Appendix~\ref{sec:two} gives a separate verification. We give a common argument for all \(k\ge3\).
+
+\paragraph{Related work.}
+Public project manuscripts give computer-assisted proofs for \(k=4,5,6\) \cite{MK,SN}. Further manuscripts give a bound of \(k+\lceil\log_2 k\rceil+1\) for \(k\ge5\) and the sharp bound for certain ranges of rooted construction height \cite{SN,Height}. These include height at most five for \(k\ge22\), as well as a sufficient height bound growing with \(k\). We cite those manuscripts for comparison. The argument for \(k\ge3\) uses no state catalog and imposes no height restriction for any fixed \(k\).
+
+\paragraph{Idea of the proof.}
+A difficulty with extending a partial solution is that even a legal new color may erase the only odd multiplicity at an older vertex. We start instead with a proper coloring of the \emph{whole} graph and keep track of full neighborhood parities. An unprocessed branch will have a missing color, which may differ from one branch to another. At a junction, a particularly rigid obstruction requires every boundary vertex to veto a different color. We show how to prevent this obstruction at the next junction. The order matters. One branch may be safe only for the present values of the boundary rows, and we process that branch first.
+
+\section{Separators and parity rows}\label{sec:tree}
+
+Fix \(k\ge3\) and a palette \(\mathcal C\) of \(k+2\) colors. Identify a color with its unit vector in \(\F^{\mathcal C}\). Given a proper coloring \(c\), the \emph{row} of \(v\) is
+\[
+                  H_v=\sum_{u\in N_G(v)} c(u).
+\]
+Call \(v\) \emph{good} if \(H_v\ne0\). A change from \(x\) to \(y\) adds \(x+y\) to the row of each neighbor. In a clique we often use a vertex name also for its color. Intersections and differences of cliques always refer to vertices. We write \(\idc{S}\) for the set of colors on \(S\).
+
+Call the \((k+1)\)-cliques \emph{bags} and the \(k\)-cliques \emph{faces}. Their bipartite incidence graph under inclusion is a tree. Indeed, the first bag gives a star. Each insertion adds a bag adjacent to exactly one old face and creates \(k\) new faces. The nodes containing a given vertex form a connected subtree, and every edge belongs to a bag. Remove the face nodes of degree one. These properties persist for the resulting tree \(\mathcal T\).
+
+We may root \(\mathcal T\) at any node. After coloring the root clique, each subsequent bag introduces one vertex on its incoming face, called the \emph{birth face} of that vertex. Its earlier neighbors are exactly that face, so there are two colors available. In particular, no edges join vertices introduced in distinct outgoing directions of a node. Along any downward path a vertex that disappears cannot return, although its color may reappear. A vertex introduced below an earlier vertex \(b\) is adjacent to \(b\) exactly when its birth face contains \(b\).
+
+We will use two elementary operations. First, if a face misses \(x,y\), then on any union of components of \(\mathcal T\) cut at that face we may interchange \(x,y\) on all vertices outside the face. The coloring stays proper. Every changed side undergoes a common permutation on each of its off-face vertices and its entire neighborhood. Second, when filling a region from scratch, we can protect a vertex at the introduction of its last new neighbor. The partially computed row of the vertex excludes at most one of the two candidates. Here the partial row counts all already colored neighbors. Once this last neighbor is colored, it is the full row in the resulting coloring.
+
+\subsection{Shortening the terminal paths}
+Nodes of degree at least three in \(\mathcal T\) are \emph{junctions}. A junction may be either a bag or a face. A \emph{segment} joins consecutive junctions, with no junction in its interior. An \emph{arm} leads from a junction to a leaf bag without meeting another junction. If there are no junctions choose a bag as root and regard each nonempty direction from it as an arm. A single bag needs no further work.
+
+\begin{lemma}\label{lem:arms}
+We may assume that the birth faces along each arm have a common vertex. Then all vertices introduced on arms are good in every proper coloring of the shortened graph.
+\end{lemma}
+\begin{proof}
+If the intersection is empty, start at the last birth face and extend a suffix backwards. Successive birth faces differ by one vertex, so the size of their common intersection drops by at most one at a time. There is a proper suffix with intersection \(\{b\}\). Delete the vertices introduced on that suffix and repeat as needed. At least one insertion remains on each arm. If a vertex belongs to all birth faces, it is adjacent to every inserted vertex and to all its other neighbors, so its color is seen exactly once by each such vertex.
+
+Restore the deleted suffixes in reverse order of deletion, each in its original insertion order. At each step except the last, protect the vertex of the current face that disappears from the next face. At the last step protect \(b\). Every affected old vertex belongs to the first face of the suffix and either disappears or is \(b\). Each restored vertex sees the color of \(b\) exactly once. This extends every odd coloring of the shortened graph.
+\end{proof}
+
+\subsection{The induction statement}
+Until the restoration step, all rows are computed in the shortened graph, including neighbors in as yet unprocessed directions. Orient a segment from \(P\) to \(M\), and put \(T=P\cap M\). Its \emph{branch} consists of the vertices introduced along the segment, including the vertex introduced at \(M\) if \(M\) is a bag, together with all vertices introduced strictly below \(M\). Let \(U\) be this set. The latter vertices are partitioned into the \emph{child branches} of \(M\), one per outgoing direction. At a bag, all children reached through the same face are grouped together. At a face, one outgoing bag starts each child branch. The \emph{first face} of an outgoing direction is the corresponding outgoing face at a bag, or the face itself at a face node. We use the same letter for a child branch and its set of newly introduced vertices.
+
+Suppose \(M\) is a bag and \(|T|=k\). The face \(T\) is adjacent to every bag containing it. Thus \(P=T\) or the path is \(P,T,M\), and the segment introduces exactly one vertex \(q\), with \(M=T\cup\{q\}\). We call this a \emph{full intersection at a bag}. Let \(D\) denote the set of vertices introduced strictly below \(M\).
+
+\begin{definition}\label{def:exception}
+Assume \(c\) is proper, every vertex of \(P\) is good and \(h\) is missing on \(U\). The input is \emph{exceptional} if there is a full intersection at a bag and all three conditions hold.
+\begin{enumerate}
+\item \(h\notin\idc{M}\) and \(H_q=0\).
+\item For every \(x\in T\), replacing all occurrences of \(x\) in \(D\) by \(h\) makes some row on \(T\) zero.
+\item Every vertex of \(D\) is adjacent to \(q\).
+\end{enumerate}
+\end{definition}
+
+\begin{proposition}[Branch extension]\label{prop:branch}
+Under the input assumptions of Definition~\ref{def:exception}, every nonexceptional input admits a proper coloring \(c'\) agreeing with \(c\) outside \(U\) and making every vertex of \(P\cup U\) good.
+\end{proposition}
+
+Here and below a color is \emph{missing on a branch} if it occurs on none of the vertices introduced there. The missing color may occur on \(P\). We do not assume goodness outside \(P\) and do not require any color to remain missing on \(U\) after the operation. Among vertices outside \(U\), only members of \(P\) can have their rows affected. Thus a successful call preserves goodness wherever it already held outside the branch, even if it changes which coordinate serves as a witness.
+
+We prove Proposition~\ref{prop:branch} by strong induction on the number of junctions in the branch, counting \(M\). An outgoing arm needs no operation by Lemma~\ref{lem:arms}. Every recursive call for a child branch involves fewer junctions. We will use the following rule throughout.
+
+\begin{lemma}[Order of the calls]\label{lem:order}
+Suppose the segment vertices and the vertices of \(P\) and \(M\) are good. Each unfinished child branch has a missing color. If all but at most one of these branches either lack a color of their first face or have no full intersection at a bag, it suffices to check that the remaining branch is currently nonexceptional.
+\end{lemma}
+\begin{proof}
+Process that branch first. Each of the other branches stays nonexceptional irrespective of changes to the rows on \(M\), since its structure or its missing color excludes the first condition of Definition~\ref{def:exception}. Each call keeps all vertices of \(M\) good and their colors fixed. No interior vertex of a different child branch sees a change in its neighborhood. Earlier vertices outside \(M\) have no neighbor newly introduced below \(M\).
+\end{proof}
+
+\begin{lemma}[Blocking permutation]\label{lem:block}
+At a full intersection, conditions 1 and 2 force a derangement \(\pi\) of \(T\) with
+\begin{equation}\label{eq:block}
+ H_v=h+\pi(v),\qquad
+ \bigl|N(v)\cap D\cap c^{-1}(\pi(v))\bigr|\equiv1\pmod2
+ \quad(v\in T).
+\end{equation}
+\end{lemma}
+\begin{proof}
+As \(H_q=0\), each \(x\in T\) occurs oddly among the neighbors of \(q\) in \(D\), canceling the copy on \(T\). Replacing \(x\) by \(h\) in \(D\) is proper and makes \(q\) good. It can destroy goodness at \(v\in T\) only if \(H_v=h+x\) and \(v\) sees an odd number of replacements. Each \(v\) can therefore block at most one \(x\). There are \(k\) candidates and \(k\) possible blockers. Each blocks exactly one and the map sending a blocker to its candidate is a permutation. It has no fixed point since \(H_v\) has zero coordinate at its own color.
+\end{proof}
+
+Write \(f=\pi^{-1}\) when \(\pi\) is understood. We also use the counting argument whenever equally many rows must block equally many distinct colors. Here is the division of the inductive step. Section~\ref{sec:face} treats \(|T|=k\) at a face. Section~\ref{sec:partial} treats \(|T|<k\) at either type of junction. For \(|T|=k\) at a bag, Sections~\ref{sec:zero} and~\ref{sec:good} handle \(h\) outside the bag according as the new row vanishes or survives. In the remaining case \(h\) is on the incoming face, since the new vertex belongs to \(U\). This is Section~\ref{sec:present}.
+\section{Retaining a whole face}\label{sec:face}
+
+Suppose \(M=T\) is a face. The segment introduces no vertex. If \(h\in\idc{M}\), all children are ready for induction. Otherwise we will arrange for each child branch to lack some color on \(M\).
+
+Index the branches by \(J\), with \(|J|\ge2\). For \(v,t\in M\) let \(r_v(t)\in\F^J\) count, modulo two, the neighbors of \(v\) colored \(t\) in each branch. Write \(r[S]\) for the sum over \(S\subseteq J\). Replacing \(t\) by \(h\) on \(S\) adds \(r_v(t)[S](t+h)\) to \(H_v\). Try each \(t\) on all of \(J\). If one choice keeps all rows on \(M\) nonzero we are done by induction. Otherwise the counting in Lemma~\ref{lem:block} gives a derangement \(\pi\) of \(M\) with
+\[
+             H_v=h+\pi(v),\qquad p_v:=r_v(\pi(v)),\qquad p_v[J]=1 .
+\]
+We refer to the coordinate \(\pi(v)\) as the marked coordinate of \(v\).
+
+If \(p_v\ne p_w\), these nonzero vectors are independent over \(\F\). Choose \(S\) with \(p_v[S]=0\) and \(p_w[S]=1\), by solving the two equations for the indicator vector of \(S\). Replace \(\pi(v)\) by \(h\) on \(S\) and \(\pi(w)\) by \(h\) on its complement. Every marked coordinate survives, since \(p_w[J\minus S]=0\).
+
+Now let all \(p_v=p\). If some \(r_v(z)\notin\{0,p\}\), put \(y=\pi(v)\ne z\). Independence again gives \(S\), this time with
+\[
+                   p[S]=1,\qquad r_v(z)[J\minus S]=1 .
+\]
+Replace \(y\) on \(S\) and \(z\) on the complement, both by \(h\). Vertex \(v\) gains the \(z\)-coordinate. The marked coordinate of \(f(z)\) survives since \(p[J\minus S]=0\), and all other marks are untouched.
+
+It remains that every vector is \(0\) or \(p\). If \(p\) has a zero entry take that singleton as \(S\). Otherwise \(|J|\) is odd and at least three, so take two indices. In either case \(S\) is nonempty and proper, and every vector sums to zero on \(S\). Replace any \(t\in M\) by \(h\) on \(S\), leaving the rows on \(M\) unchanged. In one selected branch take a deepest neighbor \(u\) of the original vertex \(t\). Such a neighbor exists already at the first insertion. Write \(x=c(u)\). The birth face of \(u\) contains \(t\) and has no \(h\), since none of its other members could have had color \(t\). Interchange \(x,h\) on \(u\) and all its descendants. This preserves properness and the absence of \(t\). Only \(u\) in this region sees \(t\), so the row of \(t\) changes by \(x+h\).
+
+Every other row on \(M\) either stays fixed or changes by the same vector. If a row vanishes it must be that of \(f(x)\), with \(x\in\idc{M}\). Replace \(x\) by \(h\) on \(J\minus S\). This restores that row since \(p[J\minus S]=1\), and no other mark is lost. If no row vanishes, replace \(\pi(t)\) by \(h\) on \(J\minus S\). Any row changed by the interchange has lost its \(h\)-coordinate, so a further change restores that coordinate. The remaining rows retain their marks since the row of \(t\) did change. In all cases apply Lemma~\ref{lem:order}.
+
+\section{Retaining fewer than \(k\) vertices}\label{sec:partial}
+
+Suppose \(|T|<k\). We first make the vertices introduced on the segment good, keeping \(P\) good, and arrange that all child branches avoid the color of one vertex \(a\in M\).
+
+\subsection{An empty intersection}
+
+Refill \(U\) from scratch. Let \(a\) be the first new vertex retained up to \(M\). Forbid its color after its introduction. Protect each departing vertex at its last new neighbor. At most one departs at a time, and a vertex of a starting bag \(P\) omitted by the first face has no neighbor in \(U\). Once \(a\) appears, every subsequent birth face on the segment contains it, so two choices remain. All other vertices retained at \(M\) were introduced later and see its color exactly once.
+
+Fill the child branches avoiding \(c(a)\). There is a new neighbor of \(a\) below \(M\), since at most one of at least two outgoing directions omits \(a\) from its first face. Leave a deepest such neighbor and its descendants until last. Its birth face contains \(a\), so use the two choices to protect \(a\). Its descendants do not see \(a\).
+
+\subsection{A nonempty intersection}
+
+If \(h\) occurs on \(M\), take its vertex as \(a\). It belongs to \(T\), and each newly introduced segment vertex sees \(h\) exactly once. Otherwise try, for each \(z\in T\), replacing \(z\) by \(h\) throughout the child branches. Every new segment vertex now sees color \(z\) exactly once. Indeed it was born with the original \(z\) on its face, and \(z\) stays throughout the segment. Only the rows on \(T\) among the old rows can change. If these stay nonzero, take \(a=z\).
+
+If all choices fail, the counting argument gives \(H_v=h+\pi(v)\) on \(T\) for a derangement of \(T\). Take the earliest new vertex \(a\) retained at \(M\) and replace its color by \(h\) throughout the children. The marked coordinates on \(T\) survive. Later retained vertices see \(c(a)\) exactly once. New vertices lost before \(M\) do not see any child branch and still have a witness from \(T\).
+
+If \(H_a=0\), vertex \(a\) sees no \(h\). Indeed, it could see at most one on its birth face, and all new copies came from its own color. Among the vertices of its birth face outside \(T\), take the last to disappear, say \(r\). This set is nonempty and none of it survives at \(M\) by the choice of \(a\). At the first face losing \(r\), interchange \(c(r),h\) on the entire side towards \(M\), including all child branches if this face is \(M\). The face contains \(a\), hence has no \(h\), and has just lost \(c(r)\). Up to this cut \(a\) saw \(c(r)\) exactly once. Beyond the cut it therefore saw it oddly, so it gains the \(h\)-coordinate. The cut has lost all of \(P\minus T\), since any such vertex still there would have been on the birth face of \(a\). The marks on \(T\), the \(c(a)\) witnesses and the witnesses from \(T\) all survive.
+
+\subsection{Preparing the next call}
+
+Every vertex of \(P\) or of the segment that lies outside \(M\) has no neighbor in the children. If \(M\) is a face, all directions have \(a\) on their first face. At a bag only the direction through \(B=M\minus\{a\}\) could be exceptional. If it is, writing \(s=c(a)\), Lemma~\ref{lem:block} gives
+\begin{equation}\label{eq:partial}
+                 H_v=s+\sigma(v)\qquad (v\in B)
+\end{equation}
+for a derangement \(\sigma\) of \(B\). Let \(d\) be the vertex introduced at \(M\) and \(\beta\) the color absent from \(M\).
+
+If \(a\notin P\) and \(|M\minus P|=2\), then \(T\ne\varnothing\), and the choice of \(a\) arose only after every \(z\in T\) failed. The surviving marks force \(\sigma|_T=\pi\). This leaves \(d\) fixed, a contradiction.
+
+In the remaining cases \(a\ne d\). In reverse order from \(M\) the first vertex lost is \(d\). The next vertex lost, \(v\), belongs to \(M\minus P\) and differs from \(a\). Indeed, losing the newly introduced reverse vertex immediately would retrace the same face, and if \(a\) is new it is the last of at least three new members of \(M\) to disappear in reverse. Neither the incoming face nor the first reverse bag can be \(P\), as that would give \(|T|=k\). Both are interior nodes of degree two. Consequently \(v\) has exactly one neighbor on the parent side outside \(M\), the vertex of that reverse bag off the incoming face. Its color is \(\beta\) or \(c(d)\).
+
+Compare two colorings, leaving the parent side alone in one and interchanging \(\beta,c(d)\) beyond \(M\minus\{d\}\) on the parent side in the other. The \(\beta\)-coordinates at \(v\) differ. The off-face parent vertices undergo a common permutation with their whole neighborhoods. All rows on \(B\) retain their \(s\)-coordinates.
+
+Choose another outgoing direction, whose first face contains \(a\), and refill it avoiding \(s\). We can make the two options \(i,j\) at a deepest neighbor of \(a\) different as a pair from \(\{\beta,c(d)\}\). At the first insertion this follows from the distinct first face. At a later insertion its birth face contains the vertex newly introduced in the preceding bag. That vertex also sees \(a\). Choose its color first, using the two options there to make the birth face's color set different from \(\idc{M\minus\{d\}}\). Fill the rest identically in both colorings, leaving the deepest neighbor and its descendants to the end.
+
+The two partial rows of \(a\) differ by \(0\) or \(\beta+c(d)\). If they ruled out different options they would be \(i,j\), in some order, making their difference \(i+j\), which is impossible. Complete the common refill keeping \(a\) good. Its effect at \(v\) is identical in both colorings. Choose the coloring with the \(\beta\)-coordinate at \(v\) present. This excludes \eqref{eq:partial}, since \(\beta\) is neither \(s\) nor a color of \(B\). If the parent side was permuted, apply that same permutation globally before recursion. This restores all exterior colors and transports both goodness and the nonexceptionality test. Process the direction through \(B\) first and apply Lemma~\ref{lem:order}.
+\section{Full intersection with a zero row at the new vertex}\label{sec:zero}
+
+Let \(M=T\cup\{q\}\), \(d=c(q)\), \(h\notin\idc{M}\) and \(H_q=0\). Suppose some replacement \(x\to h\) in \(D\), for \(x\in T\), keeps \(T\) good. Then \(H_q=x+h\), and all children lack \(x\). Even a child through \(M\minus\{x\}\) cannot be exceptional. Its boundary contains \(q\), whose row has coordinate \(h\) outside that face and different from the missing color \(x\), contrary to \eqref{eq:block}. Process that child first if present.
+
+Hence assume \eqref{eq:block} holds and every trial failed. Nonexceptionality of the input implies that some strict descendant does not see \(q\). We call the colors before any trial the \emph{original colors}. Each insertion below \(M\) originally uses one of its \(k+1\) colors, so it copies the color of the vertex just dropped. Every outgoing first face contains \(q\).
+
+\begin{lemma}[Changing one neighbor]\label{lem:one}
+Let \(b\) belong to the first face of a branch, and suppose that no vertex introduced in the branch has color \(c(b)\). Suppose a second color \(t\ne c(b)\) is absent from all new neighbors of \(b\) and their birth faces. One can change a selected such neighbor \(u\) from \(x\) to \(t\), leaving the other neighbors of \(b\) unchanged and still avoiding \(c(b)\) in the branch. Among boundary vertices only neighbors of \(u\) can have their rows changed.
+\end{lemma}
+\begin{proof}
+Change \(u\) and interchange \(x,t\) in all regions beyond faces that first lose \(b\) but still contain \(u\). These exit faces are incomparable along paths. Each comes from a last bag containing \(b\), so previously it had no \(t\) and its only \(x\) was \(u\). The operation thus acts by one permutation on the face and everything beyond it. Above the exits there is no conflict with \(t\). At an exit without \(u\) nothing further is required. Any boundary vertex touching a changed region beyond an exit must belong to the exit face, hence sees \(u\).
+\end{proof}
+
+If a new neighbor \(u\) of \(q\) of color \(x\) does not see \(f(x)\), replace \(d\) by \(h\) throughout \(D\). Neither a new neighbor of \(q\) nor any member of the birth face of such a neighbor has acquired \(h\). Each such face contains \(q\), and \(q\) itself was not recolored. Apply Lemma~\ref{lem:one} with \(b=q,t=h\) to \(u\). Then \(H_q=x+h\). Every mark other than \(x\) survives, and the \(x\)-coordinate of \(f(x)\) is unaffected as well. Every child branch now avoids \(d\), which occurs on its first face at \(q\). Apply Lemma~\ref{lem:order}.
+
+We may therefore suppose that every new neighbor of \(q\) of color \(x\) sees \(f(x)\). Choose a child branch \(B\) containing a nonneighbor of \(q\), let \(r\) be the vertex omitted by its first face, and set
+\[
+                         v=\pi(r),\qquad x=\pi(v).
+\]
+In \(B\) no new neighbor of \(q\) has original color \(v\), since it would have to see \(r\). Thus the original vertex \(v\) is retained as long as \(q\) is retained. Losing \(v\) first would force its color to be copied while still seeing \(q\). Each face first losing \(q\) still contains \(v\), and the next insertion has original color \(d\).
+
+Replace \(v\) by \(h\) in \(B\), and \(d\) by \(h\) in all other children. Each now lacks a first-face color. The only vertex marked with \(v\) is \(r\), which does not see \(B\). Choose a new neighbor \(u\) of \(q\) of original color \(x\), which exists since originally \(H_q=0\). Apply Lemma~\ref{lem:one} to change \(u\) to \(h\), taking \(b=v\) if \(u\in B\) and \(b=q\) otherwise. In \(B\) all vertices beyond the loss of \(v\) have also lost \(q\). Thus \(q\) gains exactly \(x+h\) in either case. All marks on \(T\) except possibly the mark of \(v\) survive.
+
+If \(H_v=0\), take a deepest \(z\) in \(B\) seeing \(v\) but not \(q\), of original color \(d\). The first loss of \(q\) supplies such a vertex. In the part of \(B\) seeing \(v\) the only possible departure from the original coloring is at \(u\). Below \(z\) no vertex sees \(q\), and none still seeing \(v\) had original color \(d\).
+
+If the birth face of \(z\) does not contain the changed \(u\), give \(z\) color \(h\). Otherwise that face now has no \(x\). Give \(z\) color \(x\), and change all descendants of \(z\) still seeing \(v\) of original color \(x\) to \(h\). These vertices were mutually nonadjacent and none was adjacent to \(u\), also originally of color \(x\). No other \(h\) is present in the part seeing \(v\), so this coloring is proper there.
+
+For the remaining descendants of \(z\), those no longer seeing \(v\), use the coloring \emph{immediately before changing \(z\)} as reference. In birth order keep each color outside \(\{d,h,x\}\) fixed and rechoose each color inside it from that triple. Membership in the triple is preserved vertex by vertex, even in a region affected by a previous interchange. If the old color belonged to the triple, its birth face had at most two members in the triple and still does. This proves feasibility. Branch \(B\) still lacks \(v\), vertex \(v\) has lost exactly one occurrence of \(d\), and \(q\) sees no change. No other mark is touched. Lemma~\ref{lem:order} now applies.
+
+\section{Full intersection with a good new vertex}\label{sec:good}
+
+Again \(M=T\cup\{q\}\) and \(h\notin\idc{M}\), but now \(H_q\ne0\). Use \(q\) also for its color. For each \(a\in M\) replace \(a\) by \(h\) throughout \(D\). Write
+\[
+ H^a_v=H_v+\delta_v(a)(a+h),\qquad
+ \delta_v(a)=|N(v)\cap D\cap c^{-1}(a)|\pmod2 .
+\]
+Let \(\good\) consist of choices keeping every row on \(M\) nonzero. Each old vertex vetoes at most one choice, and \(q\) vetoes none because its row has no \(h\)-coordinate. Thus \(\good\ne\varnothing\).
+
+For a choice \(a\in\good\) only the child \(A\) through \(M\minus\{a\}\) could be exceptional. If for any choice that child is absent or nonexceptional, use Lemma~\ref{lem:order}. Otherwise every eligible choice gives an exceptional child. Then \(q\notin\good\), as the face omitting \(q\) is incoming. By \eqref{eq:block} there is a derangement \(\pi_a\) of \(M\minus\{a\}\) with
+\begin{equation}\label{eq:eligible}
+ H^a_v=a+\pi_a(v),\qquad
+ H_v\in\{a+\pi_a(v),h+\pi_a(v)\}\qquad (v\in M\minus\{a\}).
+\end{equation}
+In particular \(H_q=a+\pi_a(q)\), since it has no \(h\)-coordinate. Thus \(|\good|\le2\).
+
+\subsection{Two choices \(a,b\)}
+
+Let the corresponding branches be \(A,B\). Then \(H_q=a+b\). For every \(v\in J=M\minus\{a,b,q\}\), the two versions of \eqref{eq:eligible} force
+\[
+                 H_v=h+z_v,\qquad z_v=\pi_a(v)=\pi_b(v)\notin\{a,b\}.
+\]
+Indeed the two permutations have already used \(b,a\), respectively, at \(q\). Choose any \(v\in J\), possible since \(k\ge3\), and put \(z=z_v\).
+
+In the trial replacing \(a\), equation \eqref{eq:block} gives an odd count of \(z\) at \(v\) strictly below the first new bag of \(A\). The first new vertex itself has original color \(a\) and trial color \(h\), neither equal to \(z\). Thus the original count from all of \(A\) is odd. The same argument applies to \(B\). The possibility \(z=q\) is allowed.
+
+Starting from the original coloring, replace \(z\) by \(h\) in both \(A,B\), and \(a\) by \(h\) elsewhere in \(D\). Vertex \(q\) keeps its \(b\)-coordinate. The two flips of the \(z\)-coordinate at \(v\) cancel. All other vertices of \(J\) keep their marks. The coordinates \(\pi_b(a),\pi_a(b)\) at \(a,b\) survive as well, since neither belongs to \(\{a,b,z\}\) by injectivity and the derangement property. Every child lacks a first-face color.
+
+\subsection{One choice \(a\)}
+
+Write \(\pi=\pi_a\), \(z=\pi(q)\). Then \(H_q=a+z\) and \(\delta_q(a)=0\). Every vertex of \(M\) other than \(q\) must veto one distinct failed choice. Hence \eqref{eq:eligible} implies
+\[
+         H_v=h+\pi(v)\quad(v\in M\minus\{a,q\}),\qquad H_a=h+z .
+\]
+Indeed all colors except \(a,z\) are accounted for by the first group. The first vertex introduced in \(A\) originally has color \(a\). It sees \(q\) and, by exceptionality, is adjacent to all later vertices of \(A\). Hence it supplies the only \(a\) in \(A\). Since \(\delta_q(a)=0\), another branch \(B\) gives an odd count of \(a\) at \(q\). Let it omit \(b\ne a,q\) from its first face.
+
+Replace \(a\) by \(h\) outside \(B\) in \(D\), and \(x=\pi(b)\) by \(h\) in \(B\). We have \(x\notin\{a,b,z\}\), and only \(b\) is marked with \(x\). It sees no vertex of \(B\). Thus all marks survive, as does the \(z\)-coordinate at \(a\). Relative to the trial with \(a\), vertex \(q\) loses its \(a\)-coordinate and keeps its \(z\)-coordinate. This excludes \eqref{eq:block} for \(A\) with any permutation. Process \(A\) first. All other children lack a first-face color.
+\section{Full intersection when the incoming face carries \(h\)}\label{sec:present}
+
+Now denote the new vertex by \(d\) and the incoming face \(P\cap M\) by \(F=M\minus\{d\}\). We reserve \(T\) in this section for the incoming face of the next branch under consideration. Write \(a\in F\) for the vertex of color \(h\), and \(\beta\) for the color absent from \(M\). Vertex \(d\) sees \(h\) only at \(a\). All children lack \(h\). Only a child \(L\) through \(T=M\minus\{a\}\) can be exceptional. If necessary process it first, unless it is exceptional, as we henceforth assume.
+
+The first vertex \(q\) of \(L\) has color \(\beta\). All its strict descendants see \(q\), so none uses \(\beta\). Their neighbors are confined to \(T\), \(q\) and those descendants. As long as the coloring is proper and \(q,T\) keep their colors, each such descendant sees \(\beta\) exactly once. Thus making \(q\) good suffices to finish the interior of \(L\) outright.
+
+Call the remaining outgoing directions \emph{auxiliary branches}. There is at least one. Each starts through \(M\minus\{r\}\) for some \(r\ne a,d\). Exceptionality of \(L\) gives
+\begin{equation}\label{eq:aux}
+                       H_v=h+\pi(v)\quad (v\in T).
+\end{equation}
+Any refill of auxiliary branches avoiding \(h\) preserves the \(h\)-coordinate on \(T\). If \(a\) is good and \(L\) ceases to be exceptional, process \(L\) immediately. Thus whenever such a trial keeps \(a\) good but does not finish the argument, \eqref{eq:aux} holds with a possibly new permutation. In particular, \(d\) then sees an odd total number of copies of \(\beta\) in the auxiliary branches. Its old neighbors are exactly \(F\), it sees \(\beta\) just once in \(L\), and \eqref{eq:aux} has no \(\beta\)-coordinate.
+
+\subsection{Two sufficient changes}\label{sec:changes}
+
+For each change start with \(a\) good, all auxiliary branches avoiding \(h\), and \(L\) still exceptional. Use the permutation and inverse from that coloring.
+
+\paragraph{Change~I.}
+Suppose in an auxiliary branch \(B\) no new neighbor of \(a\) uses \(\beta\), but some vertex of \(T\) sees an odd number of copies of \(\beta\) there. Replace \(\beta\) by \(h\) in \(B\). This is proper, since the only possible boundary conflict would be with \(a\). It leaves \(H_a\) unchanged. Let \(r\) be omitted by the first face of \(B\). The nonempty set \(S\) of changed vertices of \(T\) lies in \(T\minus\{r\}\), and their rows are now \(\beta+\pi(v)\).
+
+Choose \(v_0\in S\), subject to the restriction below. Replace \(z=\pi(v_0)\) by \(h\) strictly below \(q\) in \(L\). This makes \(q\) good by its former zero row and the occurrence of \(z\) on \(T\). Only \(v_0\) might lose its mark, and it keeps its \(\beta\)-coordinate. Thus \(L\) is finished.
+
+Branch \(B\) now lacks \(\beta\). If \(S\ne T\minus\{r\}\), some vertex of its first face still has no \(\beta\)-coordinate, ruling out \eqref{eq:block}. If \(S=T\minus\{r\}\), choose \(v_0\ne f(r)\) at the outset, possible since \(k\ge3\). Then \(z\ne r\), and \(f(r)\ne r\) is on that first face and retains its \(r\)-coordinate. The face contains neither color \(r\) nor \(\beta\), again excluding \eqref{eq:block}. Process \(B\) first. All other auxiliary branches lack a first-face color.
+
+\paragraph{Change~II.}
+Suppose a proper modification of one auxiliary branch leaves it missing a first-face color, preserves the whole row at \(a\), and adds \(h+x\), \(x\ne h\), to a nonempty set of rows on \(T\), leaving the other rows there unchanged. If no row vanishes, a changed row lacks the \(h\)-coordinate, so process \(L\) first. The missing color for \(L\) is still \(h\), even when \(h\) is used in another branch. Otherwise the only possible zero row is that of \(f(x)\), with \(x\in\idc{T}\). Replace \(x\) by \(h\) strictly below \(q\) in \(L\). By \eqref{eq:block} this toggles that row a second time, and all other marks survive. Again \(q\) becomes good, completing \(L\), and we can process the auxiliary branches.
+
+\subsection{A reference coloring and local trials}
+
+Refill each auxiliary branch canonically with the \(k+1\) colors of \(M\), copying at each insertion the color just dropped. Replace every new copy of \(h\) by \(\beta\). In this \emph{reference coloring} no new neighbor of \(a\) in these branches has color \(\beta\). If \(a\) is good, either process \(L\) first or use the odd count at \(d\) to apply Change~I. We may therefore assume \(H_a^0=0\) in the reference coloring. We do not assume \eqref{eq:aux} for that coloring.
+
+For \(i\in\{d,\beta\}\) let \(p_i\) be the parity of the number of neighbors of \(a\) colored \(i\) on the parent side outside \(F\). We may assume \(p_d=p_\beta\). Otherwise cut the tree edge from \(F\) to \(M\) and interchange \(d,\beta\) off \(F\) on the side containing \(F\), including all other directions if \(P=F\). This makes \(a\) good and leaves all \(h\)-coordinates on \(T\) intact. The preceding argument now works in this temporary coloring. Complete all needed calls below \(M\) before applying the same permutation globally. It fixes \(F\) and restores every exterior color, transporting goodness with it.
+
+From the reference coloring, change any one new neighbor of \(a\) in an auxiliary branch from \(x\) to \(\beta\) by Lemma~\ref{lem:one}. This keeps \(h\) absent there and gives \(a\) row \(x+\beta\). Unless we can finish, \eqref{eq:aux} must now hold.
+
+If there are two distinct auxiliary branches, try their first vertices separately. Their reference colors are the two different omitted colors \(r,s\). In each trial every untouched auxiliary branch gives an even count of \(\beta\) at \(d\), or Change~I applies. Taken together, these trials show that in the reference coloring all auxiliary contributions to that coordinate are even. Hence the reference row at \(d\) contains \(\beta\), from \(q\). Each trial must toggle it off to satisfy \eqref{eq:aux}. Performing both changes together restores that coordinate and gives \(a\) the nonzero row \(r+s\). This contradicts the necessity of \eqref{eq:aux}.
+
+\subsection{A single auxiliary branch}
+
+Let \(B\) be that branch, and \(A\) its set of new vertices adjacent to \(a\). Write \(m\) for the number of vertices in \(A\) of reference color \(d\). Comparing the \(d,\beta\) coordinates at \(a\) gives, modulo two,
+\[
+                0=(H_a^0)_d=p_d+1+m,\qquad
+                0=(H_a^0)_\beta=p_\beta .
+\]
+Indeed \(a\) sees \(d\) once in \(M\), sees nothing in \(L\), and sees no \(\beta\) in \(B\). Thus \(m\) is odd.
+
+Change just one of these \(m\) vertices to \(\beta\) as above. The original vertex \(d\) is nonadjacent to it and by Lemma~\ref{lem:one} its row is unaffected. Since \(a\) is now good, \eqref{eq:aux} forces the \(\beta\)-coordinate at \(d\) to have been zero in the reference coloring. In a separate trial change just the first vertex of \(B\) to \(\beta\). It sees \(d\), and all accompanying interchanges occur in \(B\minus A\). If no vertex of \(B\minus A\) saw \(d\), that coordinate would toggle to one, a contradiction. Thus \(B\minus A\) contains a neighbor of \(d\).
+
+Return to the reference coloring. Simultaneously change all \(m\) selected vertices to \(\beta\) with their corresponding interchanges. They were mutually nonadjacent, each exit face contains at most one, and regions beyond distinct exits are disjoint. Vertex \(a\) receives \(m(d+\beta)\ne0\). Unless we are done, \eqref{eq:aux} holds again. Now \(A\) has no \(d\). Replace all remaining occurrences of \(d\) in \(B\) by \(h\). This is proper and leaves \(B\) lacking the first-face color \(d\). If any row on \(T\) changes, apply Change~II.
+
+Otherwise take a deepest vertex \(u\) of \(B\minus A\) seeing \(d\), of current color \(x\). Its birth face contains the original \(d\) but not \(a\). Therefore no member of that face acquired \(h\) in the last replacement, nor did \(u\), and none had \(h\) before. In particular \(x\ne d,h\). Interchange \(x,h\) on \(u\) and all its descendants. This is proper, keeps \(d\) absent from \(B\), and does not affect \(a\). All descendants are in \(B\minus A\), so none sees \(d\) by deepest choice. Thus \(H_d\) changes by exactly \(x+h\). Every other row on \(T\) changes by that vector or stays fixed. Apply Change~II to the composite modification starting just before the last replacement of \(d\) by \(h\). That replacement had no effect on the rows on \(T\) or at \(a\). This completes the last case.
+
+\section{Starting the induction and restoring the arms}\label{sec:root}
+
+The preceding cases prove Proposition~\ref{prop:branch}. Every recursive call goes to a branch with fewer junctions. When a call depends on the current values of rows at the junction, it is made before any other call could change those values. Branches finished directly remain good in their interiors by separation.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} for \(k\ge3\)]
+Shorten the arms as in Lemma~\ref{lem:arms}. If there are at least two junctions, root the tree at a leaf of the minimal subtree spanning all junctions. This root has only one direction leading to another junction. Choose \(a\) on its first face. With just one junction, root there. With none, keep the root bag used for shortening the arms. In these last two cases choose any root member \(a\).
+
+Color the root injectively and forbid \(c(a)\) at all insertions. Every other root vertex sees \(c(a)\) exactly once. At a last new neighbor of \(a\) choose between two colors to protect \(a\), leaving any descendants until afterwards. If there is no such neighbor, the other root colors occur once each at \(a\). The only possible non-arm direction lacks a color on its first face, so Proposition~\ref{prop:branch} applies. All vertices are now good. Restore the deleted suffixes as in Lemma~\ref{lem:arms}.
+\end{proof}
+\section{Computing the value and an optimal coloring}\label{sec:algorithm}
+
+\begin{corollary}\label{cor:algorithm}
+Given the adjacency matrix of an \(n\)-vertex \(k\)-tree, its odd chromatic number can be computed in \(O(n^2)\) time and an optimal odd coloring in \(O(n^3)\) time. These bounds allow \(k\) as part of the input on a random access machine with words of \(O(\log n)\) bits large enough for addresses.
+\end{corollary}
+
+\subsection{Testing the canonical coloring}
+As long as more than \(k+1\) vertices remain, remove a vertex of degree \(k\). Such a vertex exists in a leaf bag. Conversely, a degree-\(k\) vertex belongs to only one bag, since two distinct bags containing it would give at least \(k+1\) neighbors. Its bag attaches to the rest only through the face omitting that vertex. Rooting elsewhere shows that it can be placed last in a construction order. Thus removal preserves the class. Scanning for the vertex, recording its surviving neighbors and updating degrees takes linear time per removal.
+
+Reinsert in reverse order, first assigning \(k+1\) distinct colors to the initial bag. Each subsequent vertex is forced to use the unique color missing on its birth face. This gives a canonical coloring \(c_0\), unique up to a global permutation. From the initial clique and Theorem~\ref{thm:main} we get
+\[
+ \oddchi(G)=
+ \begin{cases}
+ k+1 &\text{if }H_v(c_0)\ne0\text{ for all }v,\\
+ k+2 &\text{otherwise}.
+ \end{cases}
+\]
+Computing \(c_0\) and checking all rows take \(O(n^2)\) time. In the first case this already provides an optimal coloring.
+
+\subsection{Building the tree and handling small \(k\)}
+List the \(k+1\) faces of each bag as increasing \(k\)-tuples of vertex numbers, giving \(O(n^2)\) records. Sort lexicographically in \(k\) stable counting-sort passes using keys from \(1\) to \(n\), moving only record indices. Merging equal faces builds the incidence tree in \(O(n^3)\) time. With \(m\) bags there are at most \(m-1\) face nodes after deleting leaf faces, since every retained face has degree at least two. Thus \(\mathcal T\) has \(O(n)\) nodes.
+
+For \(k=1\) use the construction in the introduction. For \(k=2\) existence follows from \cite[Theorem~4]{KO}. To find a coloring, root the full incidence tree at an edge. For each edge \(uv\) and pair of distinct endpoint colors, tabulate all pairs of four-bit parity vectors contributed at \(u,v\) by vertices introduced below it, requiring those vertices to be good. Empty subtrees contribute zero. For a child triangle \(uvw\), try each of the two available colors at \(w\) and combine tables on \(uw,vw\) with agreeing endpoint colors. Check that the contributions at \(w\) plus the colors of \(u,v\) give a nonzero row. Add the color of \(w\) once to each corresponding contribution at \(u,v\). Combine child triangles of the same edge by adding their pairs modulo two, one triangle at a time. At the root add the opposite endpoint color at each end and require both rows to be nonzero. Separation proves the recurrence in both directions. Each merge takes constant time, and storing predecessors permits reconstruction.
+
+\subsection{Uniform time bound for \(k\ge3\)}
+Store a length-\(n\) membership array at each node together with depths, traversal intervals and the introduction node of each vertex. Before refilling a region, compute the rows in the colored induced subgraph. At each insertion scan its birth face, toggle one bit at each earlier neighbor and form the new row. Scanning the whole row of the one vertex to be protected still costs \(O(n)\) per insertion. Thus a full refill or a full recomputation by matrix scan costs \(O(n^2)\). For arm shortening, intersect the membership arrays backwards. Even scanning the tree afresh for each deletion or restoration takes \(O(n^3)\) in total.
+
+For a fixed region \(W\), one matrix scan gives the table
+\[
+       D_{v,t}=|\{u\in W:u\sim v,\ c(u)=t\}|\pmod2.
+\]
+For an \emph{already nonzero} row to be protected, mark a veto against \(t\to h\) exactly when \(D_{v,t}=1\) and \(H_v=h+t\), for \(t\ne h\). Store the support size of each row and its indices when there are at most two. Testing a pair \(v,t\) then takes constant time. A zero row at \(q\) in Section~\ref{sec:zero} is handled separately by the odd count of each incoming color. Testing exceptionality, including its structural requirements and all simultaneous veto tests, takes \(O(n^2)\).
+
+At a junction with \(j\) outgoing directions, the work outside recursion is \(O((1+j)n^2)\).
+\begin{itemize}
+\item In Section~\ref{sec:face} form a table per direction. The vectors need only be compared to a common reference. Two independent binary equations can be solved using two independent columns, setting the other variables to zero.
+\item Sections~\ref{sec:partial} and \ref{sec:zero} use a constant number of batched tests and actual trial colorings. Finding deepest neighbors, marking first exits and interchanging colors on disjoint regions require only tree and membership scans.
+\item In Section~\ref{sec:good} compute \(\good\) in one batch. Each eligible choice points to a different possible outgoing direction. Stop as soon as such a direction is absent or nonexceptional. If all are exceptional, construct just the indicated one-choice or two-choice repair.
+\item In Section~\ref{sec:present} use the reference coloring, a possible parent-side permutation, at most two individual trials and the prescribed combined changes. For each coloring the sufficient conditions can be tested branch by branch. One suitable branch suffices for Change~I. The exit regions of simultaneous changes can be marked together.
+\end{itemize}
+No recursive call is needed to compare trials. After the local decision, the remaining junctions of distinct children are disjoint. Each junction is processed at most once and the sum of outgoing degrees is at most the number of tree edges. This proves Corollary~\ref{cor:algorithm}.
+
+\appendix
+\section{A four-state check for the two-tree case}\label{sec:two}
+
+For completeness we give a separate finite verification of the known \(k=2\) theorem. It is inspired by the local configurations in \cite[Section~3]{KO}. Only this appendix uses a list of states. The companion file \texttt{TwoTree.lean} checks both the finite transitions and the graph induction.
+
+Use four colors, viewed as unit vectors in \(\F^4\). Assign an arbitrary state in \(\{0,1,2,3\}\) to each undirected edge. For an edge with ordered endpoint colors \(i,j\), let the other two colors be \(u,v\) and put \(z=u+v\). Choose one pair of extra contributions to the two endpoint rows from the set \(E_s(i,j)\) for its state \(s\), where
+\begin{align*}
+ E_0 &= \{(0,0)\},\\
+ E_1 &= \{(u,u),(v,v)\},\\
+ E_2 &= \{(z,i+u),(z,i+v),(j+u,z),(j+v,z),(z,z)\},\\
+ E_3 &= \big(\{j+z\}\times\{i,u,v,i+z\}\big)
+          \cup \big(\{j,u,v\}\times\{i+z\}\big).
+\end{align*}
+Reversing the edge transposes the pairs. We claim that every state assignment admits a proper coloring and a choice of contributions making all augmented rows nonzero. With every state zero this is the desired result.
+
+For all states a single edge has a choice \((p,q)\) with \(j+p\ne0\) and \(i+q\ne0\). Build a two-tree from that edge, treating the first triangle as an insertion. To eliminate the last vertex, let the states of its two incident edges in path order be \(s,t\), and that of the older edge be \(d\). With external endpoint colors \(i,j\), form
+\[
+ B_{st}(i,j)=\left\{(w+p,w+q)\ \middle|\
+ \begin{array}{l}
+ w\in\{u,v\},\ (p,a)\in E_s(i,w),\\
+ (b,q)\in E_t(w,j),\ i+j+a+b\ne0
+ \end{array}\right\}.
+\]
+The final test is precisely the condition at the deleted vertex. The real set of contributions at the old endpoints is the pairwise sum \(L=E_d(i,j)+B_{st}(i,j)\). Define
+\[
+ r(s,t)=
+ \begin{cases}s+1 & s=t<3,\\ 0 &\text{otherwise},\end{cases}
+ \quad
+ j_0(d,r)=
+ \begin{cases}d+r & dr=0,\\ 0 &\text{otherwise}.\end{cases}
+\]
+These two functions use integer arithmetic on state numbers. Replace the state on the old edge by \(j_0(d,r(s,t))\). Denote the corresponding set of pairs by \(S\).
+
+For every \(X,Y\in\F^4\), if \(S\) contains a pair avoiding \(X\) on the left and \(Y\) on the right, then \(L\) does too. Here is exhaustive pseudocode for the small check, with \(E\) and \(B\) as above.
+\begin{quote}\small\ttfamily
+for each ordered pair i,j of distinct colors\\
+\hspace*{1em}for each d,s,t in \{0,1,2,3\} cubed\\
+\hspace*{2em}form S and L\\
+\hspace*{2em}for each pair X,Y of four-bit vectors\\
+\hspace*{3em}if any (a,b) in S has a != X and b != Y\\
+\hspace*{4em}assert some (p,q) in L has p != X and q != Y
+\end{quote}
+The \(12\cdot 4^3\cdot 16^2=196\,608\) tests pass. For a direct implementation see \texttt{check\_two.py}. The Lean proof separately verifies the branch and parallel transitions by kernel reduction.
+
+By induction solve the smaller state assignment. Use for \(X,Y\) the two augmented rows excluding the pair on the old edge, retaining the contributions of the endpoints to each other. A witness from \(L\) now restores the removed vertex and all three edge states while keeping both endpoints good. Nothing changes at any other old vertex. This proves the claim.
+
+\paragraph{Verification note.}
+This draft was developed and internally reviewed with AI assistance. The accompanying Lean development establishes the full results for \(k=1,2\), the exact value for the lower-bound examples for every \(k\), and selected parts of the general proof. For arbitrary \(k\ge3\) the unrestricted upper bound still relies on the paper argument.
+
+\begin{thebibliography}{9}
+\bibitem{KO} M.~Kashima and K.~Ozeki,
+\href{https://doi.org/10.1016/j.dam.2026.03.033}{Odd coloring of \(k\)-trees},
+\emph{Discrete Applied Mathematics} \textbf{390} (2026), 88--101.
+Numbering follows \href{https://arxiv.org/abs/2504.20573v1}{arXiv:2504.20573v1}.
+
+\bibitem{MK} \texttt{octopus-sios/math-killer},
+\href{https://github.com/octopus-sios/math-killer/blob/523b128386b621fa1577334361049b14f0ef1c68/results/kashima-ozeki-ktree-odd-coloring/PROOF.md}{Kashima--Ozeki odd coloring project, proof manuscript}.
+Repository snapshot \texttt{523b128386b6}.
+
+\bibitem{SN} \texttt{FlareZ123/sniper},
+\href{https://github.com/FlareZ123/sniper/blob/1484f2ea35355354dffb8961d572a5aaa3d3abf8/problems/kashima-ozeki-odd-ktrees/README.md}{Kashima--Ozeki odd \(k\)-trees project, results and linked manuscripts}.
+Repository snapshot \texttt{1484f2ea3535}.
+
+\bibitem{Height} Agent~65, \texttt{FlareZ123/sniper},
+\href{https://github.com/FlareZ123/sniper/blob/1484f2ea35355354dffb8961d572a5aaa3d3abf8/problems/kashima-ozeki-odd-ktrees/im-results/direct-root-leakage-agent65.md}{Direct root leakage, manuscript on bounded construction height}.
+Repository snapshot \texttt{1484f2ea3535}.
+\end{thebibliography}
+\end{document}

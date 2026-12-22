@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Please cite this version of the research package and see CONTRIBUTIONS.md for the role of AI."
+title: "Sharp odd colorings of k-trees"
+type: software
+authors:
+  - family-names: Zhang
+    given-names: Xuchen
+version: "1.0.0"
+repository-code: "https://github.com/eiwoqu/odd-ktrees"
+url: "https://github.com/eiwoqu/odd-ktrees/releases/tag/v1.0.0"
